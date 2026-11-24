@@ -8,9 +8,17 @@ export async function addReturnAndroid(id: string): Promise<ReturnHistory | null
     return prisma.$transaction(async (tx) => {
         const stock = await tx.stockAndroid.findUnique({ where: { id } })
         if (!stock) throw new Error("Product not found")
-        if (await tx.returnHistory.findFirst({ where: { stockId: id } })) throw new Error("This product has already been returned")
         if (!stock.sold) throw new Error("Product is not sold")
-        await tx.stockAndroid.update({ where: { id }, data: { sold: false } })
+
+        // Return history records each sale/return cycle, so an earlier return
+        // must not prevent the same phone from being returned after resale.
+        // The conditional update also prevents two simultaneous return requests.
+        const updated = await tx.stockAndroid.updateMany({
+            where: { id, sold: true },
+            data: { sold: false },
+        })
+        if (updated.count !== 1) throw new Error("Product is not sold")
+
         return tx.returnHistory.create({ data: { productTypeId: stock.productTypeId, stockId: stock.id } })
     })
 }
