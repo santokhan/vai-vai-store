@@ -1,5 +1,6 @@
 'use server';
 import { getRole } from "@/actions/user/role";
+import { getRedirectPath } from "@/actions/auth/redirect";
 import AppBarDashboard from "@/components/navbar/appbar-dashboard";
 import NoAccess from "@/components/no-access";
 import Sidebar from "@/components/sidebar/sidebar";
@@ -16,7 +17,8 @@ export default async function DashboardLayout({ children }: OnlyChildrenProps) {
     const session = await getServerSession(authOptions);
 
     if (!session) {
-        return redirect(`/auth/signin?redirect=${'/dashboard'}`);
+        const redirectPath = await getRedirectPath();
+        return redirect(`/auth/signin?redirect=${encodeURIComponent(redirectPath)}`);
     } else {
         const email = session.user?.email;
         if (email) {
