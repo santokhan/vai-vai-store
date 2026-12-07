@@ -72,7 +72,7 @@ export async function getReturnsPage({ page = 1, pageSize = 10, search = "" }: {
             prisma.stockAccessories.findMany({ where: { name: { contains: term } }, select: { id: true } }),
         ])
         for (const stock of [...android, ...buttons, ...accessories]) matchingIds.add(stock.id)
-        stockIds = [...matchingIds]
+        stockIds = Array.from(matchingIds)
     }
 
     const where = stockIds ? { stockId: { in: stockIds } } : undefined
