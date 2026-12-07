@@ -3,7 +3,7 @@
 import Button from "@/components/button/button";
 import { FoundedProductTable } from "@/components/card/search-product-card";
 import FormContainer from "@/components/form-container";
-import { ChangeEvent, FormEvent, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useSalesRowContext } from "@/context/sales-context";
 import FormTitle from "../title";
 import CloseForm from "../close-form";
@@ -14,11 +14,17 @@ import { StockAndroidIncludes } from "@/app/api/(store)/stock/search/imei/route"
 // import { getUnsoldProductByIMEI } from "@/actions/stock/android";
 // import { StockAndroid } from "@/prisma/generated/client";
 
-export default function AndroidSalesEntryForm({ onCloseForm }: { onCloseForm: () => void }) {
+type AndroidSalesEntryFormProps = {
+    onCloseForm: () => void;
+    initialImei?: string;
+};
+
+export default function AndroidSalesEntryForm({ onCloseForm, initialImei }: AndroidSalesEntryFormProps) {
     const [foundStockItem, setfoundStockItem] = useState<StockAndroidIncludes | null>(null);
     const [IMEI, setIMEI] = useState<string>('');
     const [isSearching, setisSearching] = useState<boolean>(false);
     const searchInputRef = useRef<HTMLInputElement | null>(null);
+    const autoAddedImei = useRef<string | null>(null);
     const { addToSales } = useSalesRowContext();
     // const [suggestions, setsuggestions] = useState<StockAndroid[]>([]);
     // const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
@@ -56,7 +62,7 @@ export default function AndroidSalesEntryForm({ onCloseForm }: { onCloseForm: ()
             alert('Please enter a 15 digit valid IMEI.');
         }
     }
-    async function findByIMEI(IMEI: string) {
+    const findByIMEI = useCallback(async (IMEI: string) => {
         setisSearching(true);
         const API_URL = `${ORIGIN}/api/stock/search/imei?imei=${IMEI}`
         fetch(API_URL, { cache: 'no-store' }).then(res => res.json()).then((data) => {
@@ -64,10 +70,33 @@ export default function AndroidSalesEntryForm({ onCloseForm }: { onCloseForm: ()
                 alert(data.message)
             } else {
                 setfoundStockItem(data);
+
+                if (initialImei && autoAddedImei.current !== initialImei) {
+                    addToSales({
+                        stockId: data.id,
+                        quantity: 1,
+                        price: data.sellingPrice,
+                        type: 'android',
+                        brand: data.brand.brandName,
+                        model: data.model.model,
+                        ram: data.ram,
+                        rom: data.rom
+                    });
+                    autoAddedImei.current = initialImei;
+                    onCloseForm();
+                }
             }
             setisSearching(false);
         }).catch(err => { console.error(err) })
-    }
+    }, [addToSales, initialImei, onCloseForm]);
+
+    useEffect(() => {
+        const imei = initialImei?.trim();
+        if (imei) {
+            setIMEI(imei);
+            void findByIMEI(imei);
+        }
+    }, [findByIMEI, initialImei]);
 
     async function addToSalesEntry() {
         if (foundStockItem?.id) {

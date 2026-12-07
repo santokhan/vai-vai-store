@@ -4,11 +4,17 @@ import { headers } from "next/headers";
 
 export async function getRedirectPath() {
     const requestHeaders = headers();
-    const pathname = requestHeaders.get("x-invoke-path") ?? requestHeaders.get("next-url");
+    const pathname = requestHeaders.get("x-request-path")
+        ?? requestHeaders.get("x-invoke-path")
+        ?? requestHeaders.get("next-url");
     let redirectPath = pathname;
 
+    if (pathname && !pathname.includes("?") && requestHeaders.has("x-request-search")) {
+        redirectPath = `${pathname}${requestHeaders.get("x-request-search") ?? ""}`;
+    }
+
     // Next's internal render headers keep the query string separately.
-    if (pathname && !pathname.includes("?")) {
+    if (pathname && !pathname.includes("?") && !requestHeaders.has("x-request-search")) {
         const encodedQuery = requestHeaders.get("x-invoke-query");
 
         if (encodedQuery) {

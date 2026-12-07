@@ -20,8 +20,12 @@ import { toast } from "react-toastify";
 // import redirectToInvoice from "@/actions/redirect-to/invoice";
 import { useRouter } from "next/navigation";
 
-export default function SalesEntryForm({ productType, brand, model }: ServerProps) {
-    const [isOpenForm, setIsOpenForm] = useState<ProductTypeKeys | ''>('');
+type SalesEntryFormProps = ServerProps & {
+    initialImei?: string;
+};
+
+export default function SalesEntryForm({ productType, brand, model, initialImei }: SalesEntryFormProps) {
+    const [isOpenForm, setIsOpenForm] = useState<ProductTypeKeys | ''>(initialImei ? 'android' : '');
     // const [adding, setAdding] = useState<boolean>(false);
     const [submitionStatus, setsubmitionStatus] = useState<'Checkout' | 'Adding...' | 'Generate Invoice...'>('Checkout');
     const { salesEntity } = useSalesRowContext();
@@ -72,7 +76,7 @@ export default function SalesEntryForm({ productType, brand, model }: ServerProp
     return (
         <div className="space-y-6">
             <SalesRow onOpenForm={(formType: ProductTypeKeys) => setIsOpenForm(formType)} />
-            {isOpenForm === 'android' && <AndroidSalesEntryForm onCloseForm={onCloseForm} />}
+            {isOpenForm === 'android' && <AndroidSalesEntryForm onCloseForm={onCloseForm} initialImei={initialImei} />}
             {isOpenForm === 'button' && <ButtonSalesEntryForm onCloseForm={onCloseForm} productType={productType.filter(p => p.type === 'button')} brand={brand} model={model} />}
             {isOpenForm === 'accessories' && <AccessoriesSalesEntryForm onCloseForm={onCloseForm} productType={productType.filter(p => p.type === 'accessories')} brand={brand} model={model} />}
             {salesEntity.length > 0 &&
